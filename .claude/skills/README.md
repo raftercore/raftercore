@@ -29,5 +29,48 @@ Verify after updating:
 cd .claude/skills/img2threejs && python3 -m unittest discover -s forge/tests -p 'test_*.py'
 ```
 
-Optional domain plugins (CS2 skins, rigged characters, GLB export) are installed separately
-through the `img2` harness and are not vendored here — see the skill's README.
+## Domain plugins
+
+Domain plugins add reconstruction profiles on top of the base skill's built-in `generic` and
+`character`. They are **not** vendored here: the `img2` harness keeps its clones in `$IMG2_HOME`
+(default `~/.img2`) and generates a per-machine `_img2_local.py` holding an absolute path, which
+the plugin contract requires to stay gitignored. Committing that tree would break the contract,
+so plugins are installed per machine instead.
+
+That means an ephemeral environment — Claude Code on the web, CI, a fresh container — starts with
+no plugins, and the base skill fails loud naming what is installed rather than silently
+downgrading. Re-run these to restore the set:
+
+```bash
+npx github:img2threejs/img2 install --yes
+export PATH="$HOME/.local/bin:$PATH"
+
+img2 add img2threejs/plugin-cs2       --ref v0.1.2   # cs2 profile
+img2 add img2threejs/plugin-character --ref v0.2.0   # animated-character profile
+
+img2 doctor                                          # static audit, must end "ok"
+```
+
+The `--ref` pins are the versions verified against this checkout (cs2 `v0.1.2` @ `bee5766`,
+character `v0.2.0` @ `796dd9c`, harness 0.2.3). Drop `--ref` to take the newest tag instead, and
+re-verify if you do.
+
+Verify a plugin install landed:
+
+```bash
+python3 .claude/skills/img2threejs/forge/state.py init --help   # --profile should list cs2 + animated-character
+cd ~/.img2/plugins/cs2       && python3 -m unittest discover -s tests -p 'test_*.py'
+cd ~/.img2/plugins/character && python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+`img2 doctor` reports the base skill here as "a directory, not a symlink". That is expected —
+it is vendored into this repo rather than symlinked from one shared checkout — and is INFO, not
+a failure.
+
+Not installed, available if wanted: [plugin-img2glb](https://github.com/img2threejs/plugin-img2glb)
+(`image → glb` export; needs network plus `gradio_client`/`huggingface_hub`) and
+[plugin-hello-cube](https://github.com/img2threejs/plugin-hello-cube) (template for writing your own).
+
+Before installing any plugin, read its `plugin.json`, `steps.json`, `gates.json` and `tools/` —
+the harness pins and attributes plugin code but does not sandbox it. See the harness
+[SECURITY.md](https://github.com/img2threejs/img2/blob/main/SECURITY.md).
