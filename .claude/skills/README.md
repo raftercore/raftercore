@@ -29,6 +29,30 @@ Verify after updating:
 cd .claude/skills/img2threejs && python3 -m unittest discover -s forge/tests -p 'test_*.py'
 ```
 
+## kie-ai
+
+Calls the [Kie.ai](https://kie.ai) unified AI API — one key and one credit balance across 200+
+image, video, music, audio and chat models (Veo, Kling, Wan, Seedream, nano-banana, GPT Image,
+Suno, ElevenLabs, Hailuo, Runway and others).
+
+Written from the vendor docs at https://docs.kie.ai, verified 2026-12-25. Needs `KIE_API_KEY` in the
+environment; get one at https://kie.ai/api-key.
+
+- `SKILL.md` — base URL, auth, the create-then-poll flow, and the two traps that cause most bugs
+  (`/api/v1/*` answers HTTP 200 on errors, and `createTask` only queues)
+- `reference/api.md` — endpoints, response fields, state machine, per-model latency/timeout table
+- `reference/errors.md` — every status code, credit impact, and whether it is safe to retry
+- `scripts/kie_client.py` — stdlib-only client; also usable as a CLI
+- `scripts/test_kie_client.py` — offline tests (no network, no key)
+
+```bash
+cd .claude/skills/kie-ai && python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
+The tests stub the transport, so they prove the envelope handling, polling, retry classification and
+webhook signature logic — not that the live API still behaves this way. Re-check against the docs
+if calls start failing unexpectedly.
+
 ## Domain plugins
 
 Domain plugins add reconstruction profiles on top of the base skill's built-in `generic` and
