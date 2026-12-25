@@ -100,6 +100,10 @@ Reference media URLs inside `input` must be publicly reachable over HTTPS withou
 IP-bound signatures — a presigned URL that expires while the task is queued fails the task. Stage
 files through the upload API instead; uploads are free.
 
+**Results are served from a different host than the API.** A verified `z-image` run returned
+`https://tempfile.aiquickdraw.com/...`, not an `api.kie.ai` URL. Egress allowlists, CSPs and
+firewall rules that only permit `api.kie.ai` will authenticate fine and then fail at download.
+
 ## Retention — download promptly
 
 | Asset | Kept for |

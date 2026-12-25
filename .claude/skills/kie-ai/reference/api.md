@@ -112,6 +112,26 @@ before any credit check.
 - Charged only on `state: "success"` or on tokens actually generated.
 - Reconcile against `data.creditsConsumed` and https://kie.ai/logs (2-month history).
 
+## Verified live run
+
+One end-to-end call made against the live API on 2026-12-25, as a sanity check on the shapes above:
+
+```
+POST /api/v1/jobs/createTask  {"model":"z-image","input":{"prompt":"...","aspect_ratio":"1:1"}}
+  -> {"code":200,"msg":"success","data":{"taskId":"2b1066db7cbd29e58ca0dfc4521aae62"}}
+GET  /api/v1/jobs/recordInfo?taskId=...   state: waiting -> waiting -> success  (~15s)
+  resultJson -> {"resultUrls":["https://tempfile.aiquickdraw.com/js/z5/e683825e67e3.png"]}
+  creditsConsumed: 0.8        (balance moved 80.0 -> 79.2, matching exactly)
+POST /api/v1/common/download-url -> signed link; fetched a valid 1024x1024 PNG
+```
+
+Confirmed by this run: the envelope, the `taskId` round trip, `state` transitions, `resultJson` as a
+JSON string, `creditsConsumed` reconciling against `/chat/credit`, and the download flow. Also note
+the result host is **`tempfile.aiquickdraw.com`**, not `api.kie.ai` — allowlists need both.
+
+`z-image` cost 0.8 credits for one 1024x1024 image (~$0.004 at 1 credit ≈ $0.005), making it a cheap
+choice for smoke tests.
+
 ## Content moderation
 
 Pre-screen user-generated text and images with `createTask` using `model: "kie/nsfw-moderation"`,
